@@ -15,7 +15,10 @@ Payment Links and Google Sheet in `cc-demo`.
 | Repos | Five public repos on `samlarsen1`, in the `t2-*` style (section 3). Public so that branch protection, secret scanning and CodeQL are free. |
 | Clients | One Expo / React Native (TypeScript) codebase for iOS, Android and web. |
 | Backend | Rust on Cloudflare Workers (`workers-rs`), D1 database, Queues, Cron Triggers. |
-| Login | Managed identity provider: Google, Apple, X, Facebook, Microsoft (Outlook). The API only verifies tokens. Provider not yet chosen (section 6a). |
+| Login | Managed identity provider: Google, Apple, Facebook, Microsoft (Outlook). The API only verifies tokens. |
+| Identity provider | **Auth0** free plan, with Google, Apple, Facebook and Microsoft (Outlook). **X is dropped** because its API now charges per login. |
+| Roles | Sam and one other person hold admin and treasurer. Admins grant the coach role to people after they first log in. |
+| Reminders | Email first. WhatsApp as a later option (section 5a). |
 | Payments | Stripe (the club's existing account). Card data never touches our code. |
 | Juniors | Adults hold accounts and pay for child profiles. Juniors aged 16+ may have their own login, with a guardian still linked. |
 | Training | Sold per session only. Sessions have no roster in Play-Cricket. |
@@ -25,7 +28,7 @@ Payment Links and Google Sheet in `cc-demo`.
 | Cancellations | Money paid in advance for a rained-off match or cancelled session stays as account credit. A member can ask for it back. |
 | Coach role | Coaches see all players and their payment status for matches and memberships. |
 | Player linking | Accounts are auto-matched to Play-Cricket records by name (risks and safeguards in section 6). |
-| Launch | Web first, by March 2027, for memberships and training. Apps follow for the season. |
+| Launch | Web only at first. A thin first release for junior winter nets in the first week of January 2027 (section 10), memberships by March, apps for the season. |
 | Play-Cricket token | Not requested yet. This is the first action (section 11). |
 
 ## 2. Architecture
@@ -110,6 +113,16 @@ used when the charge appears.
 Players on a scorecard who have no account still get a charge against their Play-Cricket
 record. It attaches to their account when they sign up.
 
+## 5a. Reminders
+
+- **Email** is the default channel, sent from the API through a transactional email service
+  (to be chosen; it must work from a Worker).
+- **WhatsApp** in two steps. First, a "share to WhatsApp" button that lets a coach post a
+  ready-written reminder with a pay link into the existing team group. That costs nothing and
+  needs no approval. Automated per-person WhatsApp messages need a WhatsApp Business account,
+  approved message templates, members' phone numbers and opt-in, and a fee per message, so
+  that waits until there is a clear need.
+
 ## 6. Player linking by name
 
 Chosen approach: auto-match. This is the weakest point in the design, because names are not
@@ -151,9 +164,8 @@ Other findings:
 - Club usage is a few hundred people, far below every limit above. The only limit that bites
   is Clerk's cap of 3 social logins on its free plan.
 
-**Recommendation**: Auth0 free plan, confirmed by the phase 0 spike on Expo web and native.
-It covers all five logins at no cost and has the longer track record. Clerk Pro is the
-fallback if the spike shows Auth0's Expo experience is poor. Either way the API verifies
+**Decision (2026-12-20)**: Auth0 free plan, without X. It still needs confirming on Expo web
+and native in the phase 0 spike. Clerk Pro is the fallback if Auth0's Expo experience is poor. Either way the API verifies
 standard signed tokens against the provider's public keys and keeps roles itself, so the
 provider can be swapped later without touching the ledger.
 
@@ -221,19 +233,46 @@ tokens, no account IDs.
 
 | Phase | When | Outcome |
 |---|---|---|
-| 0. Foundations | Dec 2026 to Jan 2027 | Repos, hooks and CI in place. Accounts set up. Play-Cricket token requested. Technical spikes done. |
-| 1. Web launch | Feb to Mar 2027 | Login, profiles and juniors, memberships, per-session training, coach board, cash marking, treasurer export. |
-| 2. Play-Cricket | Mar to Apr 2027 | Roster sync and name matching, fixtures, advance match fees, scorecard follow-up and reminders. |
+| 0. January slice | Now to first week of Jan 2027 | Web only: junior winter nets at £6 a session (below). |
+| 1. Web launch | Jan to Mar 2027 | Adult training, memberships, top-up credit, cancellations to credit, treasurer export, email reminders. |
+| 2. Play-Cricket | Mar to Apr 2027 | Roster sync and name matching, fixtures, advance match fees, scorecard follow-up. |
 | 3. Apps | Apr to May 2027 | iOS and Android in the stores, Apple Pay and Google Pay, push reminders. |
 | 4. Retire cc-demo | Jun 2027 | Payment Links switched off, history imported. |
+
+### January slice
+
+The first winter nets session is in the first week of January, about two weeks away including
+Christmas, on a stack that is new to this project. The slice is therefore as thin as it can be
+while still being the real system:
+
+1. Sign in with Auth0 (Google, Apple, Facebook, Microsoft) on the web.
+2. Add a child profile (name and age group).
+3. Pay £6 for a junior training session for that child, through Stripe Checkout. The price is
+   the existing Stripe price from `cc-demo`.
+4. A signed Stripe webhook records the payment.
+5. Admins see who has paid for each session, can mark "paid in cash", and can grant the coach
+   role. Coaches see the same paid list.
+6. The first two admins are named in a deployment setting, not in the public code.
+
+Left out of the slice: credit top-ups, memberships, adult training, Play-Cricket, reminders,
+exports and the apps.
+
+**Fallback**: the existing `cc-demo` Payment Link and QR code for junior winter nets stays
+live. If the slice is not tested and deployed three days before the first session, the first
+session runs on the Payment Link and Subs takes over the following week. Payments are never
+taken on untested code to hit a date.
+
+**Needed from Sam before the build can deploy**: a Cloudflare account and the domain, an Auth0
+tenant, the social login apps at Google, Apple, Facebook and Microsoft (each takes setup time,
+and Facebook and Apple can need verification), and Stripe test and live keys set as
+deployment secrets.
 
 **Spikes to run in phase 0**, because they could change the design:
 
 1. Token verification and Stripe webhook signature checks in Rust compiled to WebAssembly.
    Some common Rust crypto crates do not build for Workers.
 2. D1 from Rust: transactions and migration tooling for a ledger.
-3. Chosen identity provider with Expo on web and native, including X, which often returns no
-   email address.
+3. Auth0 with Expo on web and native.
 
 ## 11. Next actions
 
@@ -247,14 +286,13 @@ tokens, no account IDs.
 
 ## 12. Open questions
 
-1. Identity provider: accept the Auth0 recommendation in section 6a, subject to the spike?
-2. Keep X login? It costs about a penny per login and needs a card on an X developer account.
-3. Top-up amounts and whether credit expires or is refundable at season end.
-4. Prices and the season calendar for each product, including family or sibling discounts.
-5. Who can cancel an event and trigger the credit: coaches, or treasurer only?
-6. Who holds the coach, treasurer and admin roles, and who can grant them?
-7. Reminders: email only, or push and WhatsApp as well?
-8. Domain name for the site and API.
-9. Do store apps publish under the club's name or Sam's? Apple needs a D-U-N-S number for an
+1. The exact date of the first January session, and the full list of winter nets dates.
+2. Domain name for the site and API.
+3. Which of the Cloudflare, Auth0 and social-login developer accounts already exist?
+4. Other prices: adult training, senior and junior membership, match fees, and any sibling or
+   family discounts.
+5. Top-up amounts, and whether credit expires or is refundable at season end.
+6. Who can cancel an event and trigger the credit: coaches, or treasurer only?
+7. Do store apps publish under the club's name or Sam's? Apple needs a D-U-N-S number for an
    organisation account.
-10. Import existing 2026 payers from the `cc-demo` sheet, or start clean?
+8. Import existing 2026 payers from the `cc-demo` sheet, or start clean?
