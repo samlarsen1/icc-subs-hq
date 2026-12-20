@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subs walkthrough</title>
+<link rel="stylesheet" href="screens.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1a12; overflow: hidden; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0;
+    font-family: var(--font); color: var(--ink); overflow: hidden;
+    background:
+      repeating-linear-gradient(90deg, rgba(31, 90, 58, 0.045) 0 80px, transparent 80px 160px),
+      linear-gradient(180deg, #f8f4ea, #ebe4d2);
+  }
+  #caption { position: absolute; left: 84px; top: 0; width: 560px; height: 720px; display: flex; flex-direction: column; justify-content: center; }
+  #group { align-self: flex-start; background: var(--green); color: #fff; font-weight: 700; font-size: 17px; letter-spacing: 0.05em; text-transform: uppercase; padding: 8px 18px; border-radius: 999px; }
+  #head { font-size: 50px; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; color: var(--green-dark); margin: 26px 0 18px; }
+  #text { font-size: 25px; line-height: 1.35; color: #47564c; max-width: 500px; }
+  #phonewrap { position: absolute; left: 800px; top: 28px; transform: scale(0.86); transform-origin: 0 0; }
+  #tap { position: absolute; width: 86px; height: 86px; margin: -43px 0 0 -43px; border-radius: 50%; background: rgba(200, 150, 42, 0.55); border: 3px solid rgba(200, 150, 42, 0.9); pointer-events: none; opacity: 0; }
+  #card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 120px; }
+  #card .logo { font-size: 96px; gap: 24px; }
+  #card .logo svg { width: 120px; height: 120px; }
+  #card h2 { font-size: 46px; line-height: 1.12; letter-spacing: -0.02em; color: var(--green-dark); margin: 28px 0 10px; font-weight: 800; }
+  #card p { font-size: 26px; color: #47564c; margin: 0; }
+  #card ul { list-style: none; padding: 0; margin: 30px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; text-align: left; }
+  #card li { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 20px 24px; font-size: 22px; line-height: 1.3; }
+  #card li b { display: block; color: var(--green-dark); font-size: 24px; margin-bottom: 4px; }
+  #progress { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--green); }
+  #brand { position: absolute; left: 84px; top: 44px; display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 26px; color: var(--green-dark); }
+  #brand svg { width: 32px; height: 32px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="brand"></div>
+  <div id="caption"><div id="group"></div><div id="head"></div><div id="text"></div></div>
+  <div id="phonewrap"><div class="phone"><div class="screen" id="screen"></div></div></div>
+  <div id="tap"></div>
+  <div id="card"></div>
+  <div id="progress"></div>
+</div>
+<script src="screens.js"></script>
+<script>
+  const CARDS = {
+    intro: `<div class="logo">${SUBS_BALL}<span>Subs</span></div><h2>Paying for cricket at Ickleford CC, made simple</h2><p>Training, memberships and match fees in one place</p>`,
+    trust: `<h2>Built to be trusted</h2><ul>
+      <li><b>Card details stay with Stripe</b>The club never sees or stores them.</li>
+      <li><b>Very little about children</b>A name and an age group. Nothing more.</li>
+      <li><b>Cash is on the record</b>Every cash entry shows who recorded it and when.</li>
+      <li><b>No passwords</b>Sign in with Google, Apple, Facebook or an email link.</li></ul>`,
+    outro: `<div class="logo">${SUBS_BALL}<span>Subs</span></div><h2>On the web for winter nets this January</h2><p>Phone apps to follow for the 2027 season</p>`,
+  };
+
+  const SCENES = [
+    { card: "intro", d: 4.5 },
+    { group: "For parents", screen: "signin", head: "Sign in with an account you already have", text: "Google, Apple or Facebook. Or ask for a sign\u2011in link by email. No password.", tap: "#t-email", d: 5.5 },
+    { group: "For parents", screen: "magic", head: "One tap from your inbox", text: "The link signs you in. It works once and then expires.", d: 4.5 },
+    { group: "For parents", screen: "addchild", head: "Add your child once", text: "Just a name and an age group. Nothing else is stored.", tap: "#t-save", d: 5 },
+    { group: "For parents", screen: "home", head: "See the next session", text: "Junior winter nets, £6 per child.", tap: "#t-pay", d: 5 },
+    { group: "For parents", screen: "choose", head: "Pick who is training", text: "Pay for more than one child in one go.", tap: "#t-continue", d: 5 },
+    { group: "For parents", screen: "checkout", head: "Pay in seconds", text: "Phone wallet or card. Payment is handled by Stripe.", tap: "#t-wallet", d: 5 },
+    { group: "For parents", screen: "paid", head: "Done. Receipt by email", text: "The coach sees it straight away.", d: 4.5, sfx: "applause" },
+    { group: "For coaches", screen: "coachBefore", head: "Know who has paid before you start", text: "Paid online, paid in cash, and who is left.", tap: "#t-cash", d: 6 },
+    { group: "For coaches", screen: "cash", head: "Someone brings cash? One tap", text: "It is recorded under your name for the treasurer.", tap: "#t-confirm", d: 5 },
+    { group: "For coaches", screen: "coachAfter", head: "The list updates for every coach", text: "No spreadsheets. No chasing bank transfers.", d: 4.5 },
+    { group: "For coaches", screen: "board", head: "Every player at a glance", text: "Memberships and match fees together. Coming for the 2027 season.", d: 5.5 },
+    { group: "For the season", screen: "match", head: "Match fees follow the scorecard", text: "Played on Saturday? The fee appears. Pay it, or use your credit.", tap: "#t-credit", d: 6 },
+    { group: "For the season", screen: "treasurer", head: "The treasurer sees it all", text: "Card and cash together, ready to export.", d: 5.5 },
+    { card: "trust", d: 7.5 },
+    { card: "outro", d: 4.5, sfx: "applause" },
+  ];
+  let acc = 0;
+  for (const s of SCENES) { s.start = acc; acc += s.d; }
+  const TOTAL = acc;
+  window.TIMELINE = { total: TOTAL, scenes: SCENES.map(({ start, d, sfx, tap }) => ({ start, d, sfx: sfx || null, tap: !!tap })) };
+
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  $("brand").innerHTML = `${SUBS_BALL}<span>Subs</span>`;
+
+  let current = -1;
+  function stageScale() { return $("stage").getBoundingClientRect().width / 1280; }
+
+  window.renderAt = function (t) {
+    t = Math.max(0, Math.min(TOTAL - 0.001, t));
+    let i = SCENES.findIndex((s) => t < s.start + s.d);
+    const s = SCENES[i];
+    const lt = t - s.start;
+    if (i !== current) {
+      current = i;
+      const isCard = !!s.card;
+      $("card").style.display = isCard ? "flex" : "none";
+      $("caption").style.display = $("phonewrap").style.display = $("brand").style.display = isCard ? "none" : "";
+      if (isCard) $("card").innerHTML = CARDS[s.card];
+      else {
+        $("group").textContent = s.group;
+        $("head").textContent = s.head;
+        $("text").textContent = s.text;
+        $("screen").innerHTML = SCREENS[s.screen].html;
+      }
+    }
+    const a = Math.min(ease(lt / 0.55), clamp((s.d - lt) / 0.3));
+    if (s.card) {
+      $("card").style.opacity = a;
+      $("card").style.transform = `translateY(${(1 - ease(lt / 0.7)) * 18}px)`;
+    } else {
+      const prev = SCENES[i - 1];
+      const sameGroup = prev && prev.group === s.group;
+      $("group").style.opacity = sameGroup ? 1 : a;
+      $("head").style.opacity = $("text").style.opacity = a;
+      $("head").style.transform = $("text").style.transform = `translateY(${(1 - ease(lt / 0.55)) * 14}px)`;
+      $("screen").style.opacity = Math.min(ease(lt / 0.4), clamp((s.d - lt) / 0.25));
+      $("phonewrap").style.opacity = prev && prev.card ? ease(lt / 0.5) : 1;
+    }
+    // tap indicator in the last 1.3s of a scene
+    const tap = $("tap");
+    const target = s.tap && document.querySelector(s.tap);
+    const p = (lt - (s.d - 1.4)) / 1.0;
+    if (target && p > 0 && p < 1) {
+      const r = target.getBoundingClientRect(), k = stageScale();
+      tap.style.left = (r.left + r.width / 2) / k + "px";
+      tap.style.top = (r.top + r.height / 2) / k + "px";
+      tap.style.opacity = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
+      tap.style.transform = `scale(${0.45 + ease(p) * 0.75})`;
+      target.style.filter = p > 0.25 ? "brightness(0.9)" : "";
+    } else {
+      tap.style.opacity = 0;
+      if (target) target.style.filter = lt > s.d - 0.4 ? "brightness(0.9)" : "";
+    }
+    $("progress").style.width = (t / TOTAL) * 1280 + "px";
+  };
+
+  function fit() {
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    const st = $("stage").style;
+    st.transform = `scale(${k})`;
+    st.left = (innerWidth - 1280 * k) / 2 + "px";
+    st.top = (innerHeight - 720 * k) / 2 + "px";
+  }
+  addEventListener("resize", fit);
+  fit();
+
+  // Live playback loops. The recorder passes ?capture and drives renderAt() frame by frame.
+  if (!location.search.includes("capture")) {
+    const t0 = performance.now();
+    (function loop(now) { renderAt(((now - t0) / 1000) % TOTAL); requestAnimationFrame(loop); })(t0);
+  } else {
+    renderAt(0);
+  }
+</script>
+</body>
+</html>

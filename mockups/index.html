@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subs mockups</title>
+<link rel="stylesheet" href="screens.css">
+<style>
+  body { margin: 0; background: #ece6d6; color: var(--ink); font-family: var(--font); }
+  header { padding: 40px 32px 8px; max-width: 1280px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 34px; letter-spacing: -0.02em; color: var(--green-dark); }
+  header p { max-width: 62ch; color: var(--muted); font-size: 16px; }
+  section { max-width: 1280px; margin: 0 auto; padding: 8px 32px 24px; }
+  section h2 { font-size: 20px; margin: 28px 0 4px; color: var(--green-dark); }
+  section > p { margin: 0 0 16px; color: var(--muted); }
+  .wall { display: flex; flex-wrap: wrap; gap: 36px 28px; }
+  figure { margin: 0; width: 376px; }
+  figcaption { margin-top: 12px; font-weight: 600; text-align: center; }
+  a { color: var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Subs: screen mockups</h1>
+  <p>How paying for cricket at Ickleford CC will look. These are design mockups, not the working
+  app. Names, dates and amounts are invented. See the <a href="demo.html">animated walkthrough</a>
+  or the video in <code>video/subs-demo.mp4</code>.</p>
+</header>
+<div id="sections"></div>
+<script src="screens.js"></script>
+<script>
+  const groups = [
+    ["For parents", "Sign in, add a child, pay for a session.", ["signin", "magic", "addchild", "home", "choose", "checkout", "paid"]],
+    ["For coaches", "See who has paid and record cash.", ["coachBefore", "cash", "coachAfter", "board"]],
+    ["For the season", "Match fees from the scorecard, and the treasurer's view.", ["match", "treasurer"]],
+  ];
+  const root = document.getElementById("sections");
+  for (const [name, blurb, ids] of groups) {
+    const s = document.createElement("section");
+    s.innerHTML = `<h2>${name}</h2><p>${blurb}</p><div class="wall">${ids
+      .map((id) => `<figure><div class="phone"><div class="screen">${SCREENS[id].html}</div></div><figcaption>${SCREENS[id].title}</figcaption></figure>`)
+      .join("")}</div>`;
+    root.appendChild(s);
+  }
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ Payment Links and Google Sheet in `cc-demo`.
 
 ## 2. Architecture
 
-```
+```text
  iOS app ─┐                                   ┌─► D1 (ledger, people, events)
  Android ─┼─► icc-subs-api (Rust Worker) ─────┼─► Queues (webhook + sync jobs)
  Web ─────┘     ▲          ▲         ▲        └─► R2 (exports, backups)
@@ -201,7 +201,7 @@ check, conventional commit messages, actionlint, markdown lint.
 |---|---|---|
 | `icc-subs-api` | `cargo fmt --check`, `cargo clippy -D warnings` | `cargo test`, `cargo deny check` |
 | `icc-subs-app` | ESLint, Prettier, `tsc --noEmit` | unit tests |
-| `icc-subs-infra` | `terraform fmt`, `validate`, tflint, checkov | none |
+| `icc-subs-infra` | `terraform fmt`, `validate`, tflint (checkov runs in CI) | none |
 | `icc-subs-contract` | Spectral lint, breaking-change check against the last release | none |
 
 **CI (GitHub Actions)**: the same checks again, plus tests with coverage, `cargo audit`,
@@ -296,7 +296,7 @@ deployment secrets.
 
 ## 11. Next actions
 
-1. **Sam**: ask the club's Play-Cricket admin to email play.cricket@ecb.co.uk for an API token
+1. **Sam**: ask the club's Play-Cricket admin to email <play.cricket@ecb.co.uk> for an API token
    and `site_id`. It needs a signed fair-usage agreement, so it has a lead time.
 2. **Sam**: enrol in the Apple Developer Program and Google Play Console. Both need identity
    checks that can take weeks.
