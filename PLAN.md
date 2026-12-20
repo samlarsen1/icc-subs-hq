@@ -15,8 +15,8 @@ Payment Links and Google Sheet in `cc-demo`.
 | Repos | Five public repos on `samlarsen1`, in the `t2-*` style (section 3). Public so that branch protection, secret scanning and CodeQL are free. |
 | Clients | One Expo / React Native (TypeScript) codebase for iOS, Android and web. |
 | Backend | Rust on Cloudflare Workers (`workers-rs`), D1 database, Queues, Cron Triggers. |
-| Login | Managed identity provider: Google, Apple, Facebook, Microsoft (Outlook). The API only verifies tokens. |
-| Identity provider | **Auth0** free plan, with Google, Apple, Facebook and Microsoft (Outlook). **X is dropped** because its API now charges per login. |
+| Login | Google, Apple or Facebook, or an emailed sign-in link (magic link) for anyone who prefers email. No passwords. The API only verifies tokens. |
+| Identity provider | **Auth0** free plan: Google, Apple and Facebook social logins plus passwordless email. X is dropped because its API now charges per login. Microsoft is dropped; Outlook users use the email link. |
 | Roles | Sam and one other person hold admin and treasurer. Admins grant the coach role to people after they first log in. |
 | Reminders | Email first. WhatsApp as a later option (section 5a). |
 | Payments | Stripe (the club's existing account). Card data never touches our code. |
@@ -136,6 +136,26 @@ proof of identity and the system holds children's records. Safeguards:
 - Coaches and admins can unlink. Every link and unlink is in the audit log.
 - A record already linked cannot be claimed again without a coach.
 
+## 6b. Email sign-in links
+
+- Auth0's passwordless email is on its free plan. The user types their email, gets a link,
+  and clicking it signs them in. Nothing to remember and no password to leak.
+- **Web**: works as is. The link opens the site and completes sign-in.
+- **Apps**: the link must open the app, not the browser. That uses iOS universal links and
+  Android app links, which need two small files served from our domain
+  (`apple-app-site-association` and `assetlinks.json`) and the matching app settings in
+  `app.config.ts`. Planned for phase 3 with the apps. Until that is proven, the apps fall back
+  to a six-digit code sent by email, which Auth0 also supports.
+- Links are single use and short lived. An account is matched by verified email address, so
+  someone who first used Google and later uses an email link with the same address reaches the
+  same account. That linking rule must be tested, because a mistake there is an account
+  takeover route.
+- Sign-in emails must come from the club's own domain with SPF and DKIM set, or they land in
+  spam. Auth0's built-in test sender is for development only, so a transactional email
+  service is needed before launch (the same one used for reminders).
+- With only three social logins, Clerk's free plan would now fit as well. Auth0 stays the
+  choice; this only means the fallback costs nothing.
+
 ## 6a. Identity provider research (2026-12-20)
 
 Facts from each vendor's own pricing and docs pages, checked today:
@@ -245,7 +265,7 @@ The first winter nets session is in the first week of January, about two weeks a
 Christmas, on a stack that is new to this project. The slice is therefore as thin as it can be
 while still being the real system:
 
-1. Sign in with Auth0 (Google, Apple, Facebook, Microsoft) on the web.
+1. Sign in with Auth0 on the web: Google, Apple, Facebook, or an emailed sign-in link.
 2. Add a child profile (name and age group).
 3. Pay £6 for a junior training session for that child, through Stripe Checkout. The price is
    the existing Stripe price from `cc-demo`.
@@ -263,7 +283,7 @@ session runs on the Payment Link and Subs takes over the following week. Payment
 taken on untested code to hit a date.
 
 **Needed from Sam before the build can deploy**: a Cloudflare account and the domain, an Auth0
-tenant, the social login apps at Google, Apple, Facebook and Microsoft (each takes setup time,
+tenant, the social login apps at Google, Apple and Facebook (each takes setup time,
 and Facebook and Apple can need verification), and Stripe test and live keys set as
 deployment secrets.
 
