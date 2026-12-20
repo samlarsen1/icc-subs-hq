@@ -1,6 +1,7 @@
 # Subs: Ickleford CC payments and membership system
 
-_Written 2026-12-20. Status: plan agreed in outline, repos created, nothing built yet. Open questions are in
+_Written 2026-12-20. Status: plan agreed in outline. All five repos are scaffolded with hooks and
+CI passing. Mockups and a demo video are in `mockups/`. No Subs features are built yet. Open questions are in
 section 12._
 
 Subs lets Ickleford Cricket Club members sign in with a social account and pay for memberships,
@@ -301,8 +302,8 @@ deployment secrets.
 2. **Sam**: enrol in the Apple Developer Program and Google Play Console. Both need identity
    checks that can take weeks.
 3. Answer the open questions below.
-4. Scaffold the shared hooks and CI in `icc-subs-hq`, then the other four repos.
-5. Run the three spikes.
+4. Run the three spikes.
+5. Build the January slice: contract first, then API, then web screens from the mockups.
 
 ## 12. Open questions
 
