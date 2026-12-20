@@ -1,6 +1,6 @@
 # Subs: Ickleford CC payments and membership system
 
-_Written 2026-12-20. Status: plan agreed in outline, nothing built yet. Open questions are in
+_Written 2026-12-20. Status: plan agreed in outline, repos created, nothing built yet. Open questions are in
 section 12._
 
 Subs lets Ickleford Cricket Club members sign in with a social account and pay for memberships,
@@ -12,15 +12,17 @@ Payment Links and Google Sheet in `cc-demo`.
 | Area | Decision |
 |---|---|
 | Name | **Subs**. Every repo is `icc-subs-*`. |
-| Repos | Five private repos on `samlarsen1`, in the `t2-*` style (section 3). |
+| Repos | Five public repos on `samlarsen1`, in the `t2-*` style (section 3). Public so that branch protection, secret scanning and CodeQL are free. |
 | Clients | One Expo / React Native (TypeScript) codebase for iOS, Android and web. |
 | Backend | Rust on Cloudflare Workers (`workers-rs`), D1 database, Queues, Cron Triggers. |
-| Login | Managed identity provider: Google, Apple, X, Facebook, Microsoft (Outlook). The API only verifies tokens. |
+| Login | Managed identity provider: Google, Apple, X, Facebook, Microsoft (Outlook). The API only verifies tokens. Provider not yet chosen (section 6a). |
 | Payments | Stripe (the club's existing account). Card data never touches our code. |
 | Juniors | Adults hold accounts and pay for child profiles. Juniors aged 16+ may have their own login, with a guardian still linked. |
 | Training | Sold per session only. Sessions have no roster in Play-Cricket. |
 | Match fees | Players can pay in advance. After each game the Play-Cricket scorecard is used to check that everyone who played has paid. |
 | Cash | Coaches can mark a player "paid in cash". |
+| Small payments | Members can top up credit in one card payment and spend it on sessions and match fees. Single-item payment stays possible. |
+| Cancellations | Money paid in advance for a rained-off match or cancelled session stays as account credit. A member can ask for it back. |
 | Coach role | Coaches see all players and their payment status for matches and memberships. |
 | Player linking | Accounts are auto-matched to Play-Cricket records by name (risks and safeguards in section 6). |
 | Launch | Web first, by March 2027, for memberships and training. Apps follow for the season. |
@@ -121,6 +123,40 @@ proof of identity and the system holds children's records. Safeguards:
 - Coaches and admins can unlink. Every link and unlink is in the audit log.
 - A record already linked cannot be claimed again without a coach.
 
+## 6a. Identity provider research (2026-12-20)
+
+Facts from each vendor's own pricing and docs pages, checked today:
+
+| | Clerk | Auth0 |
+|---|---|---|
+| Free allowance | 50,000 monthly retained users | 25,000 monthly active users |
+| Social logins on free plan | **Up to 3**. We need 5, so Clerk means the Pro plan. | Unlimited ("subject to system limitations") |
+| Cost for our needs | $25 a month, or $20 billed annually | Free |
+| Custom domain | Included on free | Included on free, needs a card on file |
+| Uptime guarantee | Enterprise plan only | Enterprise plan only |
+| All five logins | Yes, all listed for Expo | Yes |
+| Expo support | First-party SDK with native Google and Apple sign-in | Browser-based sign-in (from a Clerk-written comparison, to be confirmed in the spike) |
+| Roles feature | Not needed | Not on free plan, but not needed: roles live in our database |
+
+Other findings:
+
+- **Clerk reliability**: three full outages in five weeks in early 2026 (10 Feb DNS provider,
+  19 Feb database, 10 Mar database migration), each with a published postmortem. Later 2026
+  looks quieter. Auth0's incident history was not researched yet.
+- **Neither vendor gives an uptime guarantee** at the price a club would pay.
+- **X login costs money.** X's API is now pay-per-use with no free tier. Reading a user's
+  profile is listed at $0.01. A login probably costs about a penny (my reading of the price
+  list, which does not name the login call). It also needs a payment card on an X developer
+  account, and X often returns no email address.
+- Club usage is a few hundred people, far below every limit above. The only limit that bites
+  is Clerk's cap of 3 social logins on its free plan.
+
+**Recommendation**: Auth0 free plan, confirmed by the phase 0 spike on Expo web and native.
+It covers all five logins at no cost and has the longer track record. Clerk Pro is the
+fallback if the spike shows Auth0's Expo experience is poor. Either way the API verifies
+standard signed tokens against the provider's public keys and keeps roles itself, so the
+provider can be swapped later without touching the ledger.
+
 ## 7. Guardrails and shift-left checks
 
 Shared config lives in `icc-subs-hq` and is copied into each repo by a script, so the repos
@@ -141,9 +177,10 @@ check, conventional commit messages, actionlint, markdown lint.
 spec. Actions are pinned to commit SHAs. Renovate raises dependency updates weekly.
 
 **Branch rules**: `main` is protected, changes arrive by pull request, checks must pass, and
-history is linear. Note: branch protection, secret scanning and CodeQL on private repos need a
-paid GitHub plan. The plan above uses gitleaks and Semgrep so it does not depend on that, but
-enforced branch protection needs GitHub Pro or public repos (section 12).
+history is linear. The repos are public, so GitHub secret scanning with push protection and
+CodeQL are switched on as well as gitleaks and Semgrep. Because the code is public, nothing
+club-specific or secret may be committed: no member data, no real fixtures in test files, no
+tokens, no account IDs.
 
 ## 8. Quality standards
 
@@ -210,14 +247,11 @@ enforced branch protection needs GitHub Pro or public repos (section 12).
 
 ## 12. Open questions
 
-1. Which identity provider: Clerk, Auth0 or another? All five logins and Expo support are
-   required.
-2. GitHub plan: upgrade to Pro for enforced branch protection on private repos, or accept
-   unenforced rules?
-3. Card fees on small amounts. Stripe UK is roughly 1.5% + 20p (check current pricing), which
-   is about 8% of a £3 session. Options: absorb it, add it, or encourage topping up credit.
+1. Identity provider: accept the Auth0 recommendation in section 6a, subject to the spike?
+2. Keep X login? It costs about a penny per login and needs a card on an X developer account.
+3. Top-up amounts and whether credit expires or is refundable at season end.
 4. Prices and the season calendar for each product, including family or sibling discounts.
-5. Refund rules for rained-off matches and cancelled sessions paid in advance.
+5. Who can cancel an event and trigger the credit: coaches, or treasurer only?
 6. Who holds the coach, treasurer and admin roles, and who can grant them?
 7. Reminders: email only, or push and WhatsApp as well?
 8. Domain name for the site and API.
