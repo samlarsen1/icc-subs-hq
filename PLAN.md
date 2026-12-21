@@ -16,10 +16,12 @@ Payment Links and Google Sheet in `cc-demo`.
 | Repos | Five public repos on `samlarsen1`, in the `t2-*` style (section 3). Public so that branch protection, secret scanning and CodeQL are free. |
 | Clients | One Expo / React Native (TypeScript) codebase for iOS, Android and web. |
 | Backend | Rust on Cloudflare Workers (`workers-rs`), D1 database, Queues, Cron Triggers. |
-| Login | Google, Apple or Facebook, or an emailed sign-in link (magic link) for anyone who prefers email. No passwords. The API only verifies tokens. |
-| Identity provider | **Auth0** free plan: Google, Apple and Facebook social logins plus passwordless email. X is dropped because its API now charges per login. Microsoft is dropped; Outlook users use the email link. |
+| Login | Google, Apple or Facebook, or a one-time code sent by email for anyone who prefers email. No passwords. The API only verifies tokens. |
+| Identity provider | **Auth0** free plan: Google, Apple and Facebook social logins plus passwordless email. X is dropped because its API now charges per login. Microsoft is dropped; Outlook users use the email code. |
+| Email sending | **Cloudflare Email Service** for Auth0 sign-in codes and for reminders, with Resend as the fallback (section 6c). |
 | Roles | Sam and one other person hold admin and treasurer. Admins grant the coach role to people after they first log in. |
-| Reminders | Email first. WhatsApp as a later option (section 5a). |
+| Reminders | Email for members, a share button for the existing WhatsApp groups, Telegram for admin alerts (section 5a). |
+| Domains | Test on `icc-subs-test.samlarsen.io`. The live club domain follows once its owner grants access (section 2a). |
 | Payments | Stripe (the club's existing account). Card data never touches our code. |
 | Juniors | Adults hold accounts and pay for child profiles. Juniors aged 16+ may have their own login, with a guardian still linked. |
 | Training | Sold per session only. Sessions have no roster in Play-Cricket. |
@@ -55,6 +57,22 @@ Payment Links and Google Sheet in `cc-demo`.
 - **Apple rules**: memberships, training and match fees are real-world services, so Stripe is
   allowed in place of in-app purchase. The app must offer Sign in with Apple and in-app account
   deletion.
+
+## 2a. Domains and environments
+
+| Environment | Host | Stripe mode |
+|---|---|---|
+| Test | `icc-subs-test.samlarsen.io` (already on Cloudflare) | Test |
+| Live | Club domain, to be confirmed | Live |
+
+- The API is served under `/api` on the same host as the site, so there is one hostname to move
+  and no cross-origin setup.
+- The hostname is configuration, never hard-coded. Moving to the club domain means updating
+  Cloudflare, the Auth0 callback URLs, the Google, Apple and Facebook login settings, the
+  Stripe webhook and the email sender records.
+- If the domain owner will not move nameservers, ask whether they can add DNS records for a
+  single subdomain. Check what Cloudflare's plan supports before relying on that.
+- The test site takes test payments only. Real payments wait for the live environment.
 
 ## 3. Repositories
 
@@ -116,13 +134,27 @@ record. It attaches to their account when they sign up.
 
 ## 5a. Reminders
 
-- **Email** is the default channel, sent from the API through a transactional email service
-  (to be chosen; it must work from a Worker).
-- **WhatsApp** in two steps. First, a "share to WhatsApp" button that lets a coach post a
-  ready-written reminder with a pay link into the existing team group. That costs nothing and
-  needs no approval. Automated per-person WhatsApp messages need a WhatsApp Business account,
-  approved message templates, members' phone numbers and opt-in, and a fee per message, so
-  that waits until there is a clear need.
+- **Email** is the default channel, sent from the API through Cloudflare Email
+  Service (section 6c).
+- **WhatsApp groups**: a "share to WhatsApp" button. The coach taps it, WhatsApp opens with the
+  reminder and pay link already written, and they choose the existing group and send. It is
+  free and needs no approval. It cannot be fully automatic: WhatsApp's official Groups API
+  reportedly only works with groups it created itself, caps them at 8 people, and needs an
+  Official Business Account (vendor guides checked 2026-12-21, not Meta's own pages).
+- **No unofficial WhatsApp bots.** Tools that automate a personal account break WhatsApp's
+  terms and risk that number being banned.
+- **Telegram**: automatic alerts to a private admin and coach group (payment received, webhook
+  failure, unpaid list before a session), using the same bot approach as the `t2-*` apps.
+  Messages carry counts and links, not children's names. It is not a channel for parents,
+  because they would all have to join Telegram.
+- **Automatic one-to-one WhatsApp messages** are possible later: a WhatsApp Business number,
+  approved templates, members' phone numbers and consent, at roughly 1p to 2p a message.
+
+## 5b. Spond
+
+Decided 2026-12-21: Subs does not integrate with Spond and does not use it for payments. The
+club may still use Spond for its own scheduling. If a coach wants to compare Spond attendance
+with who has paid, they do it by hand against the Subs paid list.
 
 ## 6. Player linking by name
 
@@ -137,25 +169,56 @@ proof of identity and the system holds children's records. Safeguards:
 - Coaches and admins can unlink. Every link and unlink is in the audit log.
 - A record already linked cannot be claimed again without a coach.
 
-## 6b. Email sign-in links
+## 6b. Email sign-in codes
 
-- Auth0's passwordless email is on its free plan. The user types their email, gets a link,
-  and clicking it signs them in. Nothing to remember and no password to leak.
-- **Web**: works as is. The link opens the site and completes sign-in.
-- **Apps**: the link must open the app, not the browser. That uses iOS universal links and
-  Android app links, which need two small files served from our domain
-  (`apple-app-site-association` and `assetlinks.json`) and the matching app settings in
-  `app.config.ts`. Planned for phase 3 with the apps. Until that is proven, the apps fall back
-  to a six-digit code sent by email, which Auth0 also supports.
-- Links are single use and short lived. An account is matched by verified email address, so
-  someone who first used Google and later uses an email link with the same address reaches the
-  same account. That linking rule must be tested, because a mistake there is an account
-  takeover route.
-- Sign-in emails must come from the club's own domain with SPF and DKIM set, or they land in
-  spam. Auth0's built-in test sender is for development only, so a transactional email
-  service is needed before launch (the same one used for reminders).
+- Auth0's passwordless email is on its free plan. The user types their email, gets a one-time
+  code, and types it in. Nothing to remember and no password to leak.
+- **Codes, not links** (changed 2026-12-21). Auth0's hosted login page (Universal Login) does
+  not support emailed links. They need the older Classic Login, and they fail if the link is
+  opened in a different browser from the one that asked for it, a known problem on iOS.
+- The code works the same way on web and in the apps, so email sign-in does not need links that
+  open the app.
+- An account is matched by verified email address, so someone who first used Google and later
+  uses an email code with the same address reaches the same account. That linking rule must be
+  tested, because a mistake there is an account takeover route.
 - With only three social logins, Clerk's free plan would now fit as well. Auth0 stays the
   choice; this only means the fallback costs nothing.
+
+## 6c. Email sending
+
+Auth0's built-in sender is for development and testing only, so we need our own provider before
+real members sign in. Without one, email sign-in is not ready for the January slice.
+
+**Decision (2026-12-21)**: Cloudflare Email Service, for both sign-in codes and reminders. The
+domain and API are already on Cloudflare. Facts from the vendors' docs, checked 2026-12-21:
+
+| | Cloudflare Email Service | Resend (fallback) |
+|---|---|---|
+| Status | Beta | Not checked |
+| Sending to members | Needs the Workers Paid plan | Free plan is enough to start |
+| Allowance | 3,000 a month, then $0.35 per 1,000 | 3,000 a month, at most 100 a day |
+| Daily limit | Starts low for new accounts and grows. The number is not published. | 100 on the free plan |
+| Auth0 connection | SMTP | Built-in integration |
+| API connection | Workers binding | HTTP API |
+
+Setup, for the test domain first and again for the club domain:
+
+1. Move the Cloudflare account to Workers Paid. Confirm the monthly price at sign-up.
+2. Check the domain's existing DMARC record and what else sends mail from it. If there is no
+   DMARC record, Cloudflare's setup adds one with `p=reject`, which can cause other mail from
+   that domain to be rejected.
+3. Onboard the domain under Email Sending. Cloudflare adds the SPF and DKIM records itself.
+4. Create an API token with only the `Email Sending: Edit` permission, for Auth0 alone.
+5. In Auth0, open Branding > Email Provider, choose SMTP and enter host
+   `smtp.mx.cloudflare.net`, port 465, username `api_token`, and the token as the password. The
+   token lives only in Auth0, never in a repo.
+6. Set the from address on the onboarded domain, then test delivery to Gmail, Outlook and
+   iCloud inboxes, including the spam folder.
+7. Find the account's daily limit in the Cloudflare dashboard. Ask for an increase if it would
+   not cover a busy first session.
+
+Switch to Resend if the daily limit is too low or delivery is unreliable. Sign-in codes matter
+more than reminders, so reminders must never use up the daily limit.
 
 ## 6a. Identity provider research (2026-12-20)
 
@@ -262,14 +325,14 @@ tokens, no account IDs.
 
 ### January slice
 
-The first winter nets session is in the first week of January, about two weeks away including
+The first winter nets session is on Thursday 7 January 2027, about two weeks away including
 Christmas, on a stack that is new to this project. The slice is therefore as thin as it can be
 while still being the real system:
 
-1. Sign in with Auth0 on the web: Google, Apple, Facebook, or an emailed sign-in link.
+1. Sign in with Auth0 on the web: Google, Apple, Facebook, or a one-time code sent by email.
 2. Add a child profile (name and age group).
-3. Pay £6 for a junior training session for that child, through Stripe Checkout. The price is
-   the existing Stripe price from `cc-demo`.
+3. Pay £6 for a junior training session for that child, through Stripe Checkout. `cc-demo`
+   only defines a £5 price for 2026, so a £6 price for 2027 is needed.
 4. A signed Stripe webhook records the payment.
 5. Admins see who has paid for each session, can mark "paid in cash", and can grant the coach
    role. Coaches see the same paid list.
@@ -278,13 +341,13 @@ while still being the real system:
 Left out of the slice: credit top-ups, memberships, adult training, Play-Cricket, reminders,
 exports and the apps.
 
-**Fallback**: the existing `cc-demo` Payment Link and QR code for junior winter nets stays
-live. If the slice is not tested and deployed three days before the first session, the first
+**Fallback**: a Stripe Payment Link and QR code for junior winter nets, set to £6 (the 2026
+link in `cc-demo` was built for £5). If the slice is not tested and deployed three days before the first session, the first
 session runs on the Payment Link and Subs takes over the following week. Payments are never
 taken on untested code to hit a date.
 
 **Needed from Sam before the build can deploy**: a Cloudflare account and the domain, an Auth0
-tenant, the social login apps at Google, Apple and Facebook (each takes setup time,
+tenant, an email provider (section 6c), the social login apps at Google, Apple and Facebook (each takes setup time,
 and Facebook and Apple can need verification), and Stripe test and live keys set as
 deployment secrets.
 
@@ -302,14 +365,19 @@ deployment secrets.
 2. **Sam**: enrol in the Apple Developer Program and Google Play Console. Both need identity
    checks that can take weeks.
 3. Answer the open questions below.
-4. Run the three spikes.
-5. Build the January slice: contract first, then API, then web screens from the mockups.
+4. **Sam**: set up email sending for the test domain (section 6c).
+5. Run the three spikes.
+6. Build the January slice: contract first, then API, then web screens from the mockups.
 
 ## 12. Open questions
 
-1. The exact date of the first January session, and the full list of winter nets dates.
-2. Domain name for the site and API.
-3. Which of the Cloudflare, Auth0 and social-login developer accounts already exist?
+1. Winter nets end dates, and whether the junior break dates (29 January to 12 February) are
+   right for 2027. Junior nets start Thursday 7 January 2027 and senior nets Sunday
+   14 February 2027, both £6.
+2. The live club domain, and whether real payments in January may run on a `samlarsen.io`
+   address if it is not ready.
+3. Access to the old Auth0 account. Google, Apple and Facebook developer accounts are still to
+   be created. Email codes alone are enough to start testing.
 4. Other prices: adult training, senior and junior membership, match fees, and any sibling or
    family discounts.
 5. Top-up amounts, and whether credit expires or is refundable at season end.
