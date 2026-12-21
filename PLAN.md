@@ -149,6 +149,30 @@ record. It attaches to their account when they sign up.
 - **Automatic one-to-one WhatsApp messages** are possible later: a WhatsApp Business number,
   approved templates, members' phone numbers and consent, at roughly 1p to 2p a message.
 
+## 5b. Spond
+
+The club already publishes sessions on Spond, where members reply and coaches register
+attendance. Checked on 2026-12-21:
+
+- **No official API found.** Unofficial libraries exist, but they sign in with a real person's
+  Spond username and password. Spond's terms forbid sharing a password and restrict using
+  other users' personal data for other purposes. They do not mention automation by name. The
+  separate administrator and Spond Club terms have not been read.
+- **Supported export**: an administrator can download attendance as an Excel file, for one
+  event or the whole group. It includes names, events and who attended.
+- **Spond takes payments too**: an event can have a registration fee that must be paid to
+  join, or a payment request sent afterwards. UK fee is 2.5% + 20p, about 35p on £6.
+
+**Proposed approach** (to be confirmed):
+
+1. Spond stays the place for invitations, availability and attendance. Subs does not copy it.
+2. Subs imports the Spond attendance file after a session, matches names, and lists who
+   attended without paying. Uncertain matches go to a coach. Only names and attendance are
+   kept, and the file is discarded.
+3. Each Spond event description carries the Subs pay link.
+4. Ask Spond whether they offer API or partner access. Do not build on the unofficial API: it
+   can break without notice and needs an administrator's password.
+
 ## 6. Player linking by name
 
 Chosen approach: auto-match. This is the weakest point in the design, because names are not
@@ -287,7 +311,7 @@ tokens, no account IDs.
 
 ### January slice
 
-The first winter nets session is in the first week of January, about two weeks away including
+The first winter nets session is on Thursday 7 January 2027, about two weeks away including
 Christmas, on a stack that is new to this project. The slice is therefore as thin as it can be
 while still being the real system:
 
@@ -332,8 +356,9 @@ deployment secrets.
 
 ## 12. Open questions
 
-1. Winter nets for 2027: first date, times, break dates and price. The schedule supplied is
-   for 2026 and says £5, while this plan says £6.
+1. Take January nets payments through Spond's registration fee, or wait for Subs? And confirm
+   the attendance import in section 5b. Junior nets start Thursday 7 January 2027 and senior
+   nets Sunday 14 February 2027, both £6. End dates are not set.
 2. The live club domain, and whether real payments in January may run on a `samlarsen.io`
    address if it is not ready.
 3. Access to the old Auth0 account. Google, Apple and Facebook developer accounts are still to
