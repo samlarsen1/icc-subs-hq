@@ -151,27 +151,9 @@ record. It attaches to their account when they sign up.
 
 ## 5b. Spond
 
-The club already publishes sessions on Spond, where members reply and coaches register
-attendance. Checked on 2026-12-21:
-
-- **No official API found.** Unofficial libraries exist, but they sign in with a real person's
-  Spond username and password. Spond's terms forbid sharing a password and restrict using
-  other users' personal data for other purposes. They do not mention automation by name. The
-  separate administrator and Spond Club terms have not been read.
-- **Supported export**: an administrator can download attendance as an Excel file, for one
-  event or the whole group. It includes names, events and who attended.
-- **Spond takes payments too**: an event can have a registration fee that must be paid to
-  join, or a payment request sent afterwards. UK fee is 2.5% + 20p, about 35p on £6.
-
-**Proposed approach** (to be confirmed):
-
-1. Spond stays the place for invitations, availability and attendance. Subs does not copy it.
-2. Subs imports the Spond attendance file after a session, matches names, and lists who
-   attended without paying. Uncertain matches go to a coach. Only names and attendance are
-   kept, and the file is discarded.
-3. Each Spond event description carries the Subs pay link.
-4. Ask Spond whether they offer API or partner access. Do not build on the unofficial API: it
-   can break without notice and needs an administrator's password.
+Decided 2026-12-21: Subs does not integrate with Spond and does not use it for payments. The
+club may still use Spond for its own scheduling. If a coach wants to compare Spond attendance
+with who has paid, they do it by hand against the Subs paid list.
 
 ## 6. Player linking by name
 
@@ -317,8 +299,8 @@ while still being the real system:
 
 1. Sign in with Auth0 on the web: Google, Apple, Facebook, or an emailed sign-in link.
 2. Add a child profile (name and age group).
-3. Pay £6 for a junior training session for that child, through Stripe Checkout. The price is
-   the existing Stripe price from `cc-demo`.
+3. Pay £6 for a junior training session for that child, through Stripe Checkout. `cc-demo`
+   only defines a £5 price for 2026, so a £6 price for 2027 is needed.
 4. A signed Stripe webhook records the payment.
 5. Admins see who has paid for each session, can mark "paid in cash", and can grant the coach
    role. Coaches see the same paid list.
@@ -327,8 +309,8 @@ while still being the real system:
 Left out of the slice: credit top-ups, memberships, adult training, Play-Cricket, reminders,
 exports and the apps.
 
-**Fallback**: the existing `cc-demo` Payment Link and QR code for junior winter nets stays
-live. If the slice is not tested and deployed three days before the first session, the first
+**Fallback**: a Stripe Payment Link and QR code for junior winter nets, set to £6 (the 2026
+link in `cc-demo` was built for £5). If the slice is not tested and deployed three days before the first session, the first
 session runs on the Payment Link and Subs takes over the following week. Payments are never
 taken on untested code to hit a date.
 
@@ -356,9 +338,9 @@ deployment secrets.
 
 ## 12. Open questions
 
-1. Take January nets payments through Spond's registration fee, or wait for Subs? And confirm
-   the attendance import in section 5b. Junior nets start Thursday 7 January 2027 and senior
-   nets Sunday 14 February 2027, both £6. End dates are not set.
+1. Winter nets end dates, and whether the junior break dates (29 January to 12 February) are
+   right for 2027. Junior nets start Thursday 7 January 2027 and senior nets Sunday
+   14 February 2027, both £6.
 2. The live club domain, and whether real payments in January may run on a `samlarsen.io`
    address if it is not ready.
 3. Access to the old Auth0 account. Google, Apple and Facebook developer accounts are still to
