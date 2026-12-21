@@ -19,7 +19,8 @@ Payment Links and Google Sheet in `cc-demo`.
 | Login | Google, Apple or Facebook, or an emailed sign-in link (magic link) for anyone who prefers email. No passwords. The API only verifies tokens. |
 | Identity provider | **Auth0** free plan: Google, Apple and Facebook social logins plus passwordless email. X is dropped because its API now charges per login. Microsoft is dropped; Outlook users use the email link. |
 | Roles | Sam and one other person hold admin and treasurer. Admins grant the coach role to people after they first log in. |
-| Reminders | Email first. WhatsApp as a later option (section 5a). |
+| Reminders | Email for members, a share button for the existing WhatsApp groups, Telegram for admin alerts (section 5a). |
+| Domains | Test on `icc-subs-test.samlarsen.io`. The live club domain follows once its owner grants access (section 2a). |
 | Payments | Stripe (the club's existing account). Card data never touches our code. |
 | Juniors | Adults hold accounts and pay for child profiles. Juniors aged 16+ may have their own login, with a guardian still linked. |
 | Training | Sold per session only. Sessions have no roster in Play-Cricket. |
@@ -55,6 +56,22 @@ Payment Links and Google Sheet in `cc-demo`.
 - **Apple rules**: memberships, training and match fees are real-world services, so Stripe is
   allowed in place of in-app purchase. The app must offer Sign in with Apple and in-app account
   deletion.
+
+## 2a. Domains and environments
+
+| Environment | Host | Stripe mode |
+|---|---|---|
+| Test | `icc-subs-test.samlarsen.io` (already on Cloudflare) | Test |
+| Live | Club domain, to be confirmed | Live |
+
+- The API is served under `/api` on the same host as the site, so there is one hostname to move
+  and no cross-origin setup.
+- The hostname is configuration, never hard-coded. Moving to the club domain means updating
+  Cloudflare, the Auth0 callback URLs, the Google, Apple and Facebook login settings, the
+  Stripe webhook and the email sender records.
+- If the domain owner will not move nameservers, ask whether they can add DNS records for a
+  single subdomain. Check what Cloudflare's plan supports before relying on that.
+- The test site takes test payments only. Real payments wait for the live environment.
 
 ## 3. Repositories
 
@@ -118,11 +135,19 @@ record. It attaches to their account when they sign up.
 
 - **Email** is the default channel, sent from the API through a transactional email service
   (to be chosen; it must work from a Worker).
-- **WhatsApp** in two steps. First, a "share to WhatsApp" button that lets a coach post a
-  ready-written reminder with a pay link into the existing team group. That costs nothing and
-  needs no approval. Automated per-person WhatsApp messages need a WhatsApp Business account,
-  approved message templates, members' phone numbers and opt-in, and a fee per message, so
-  that waits until there is a clear need.
+- **WhatsApp groups**: a "share to WhatsApp" button. The coach taps it, WhatsApp opens with the
+  reminder and pay link already written, and they choose the existing group and send. It is
+  free and needs no approval. It cannot be fully automatic: WhatsApp's official Groups API
+  reportedly only works with groups it created itself, caps them at 8 people, and needs an
+  Official Business Account (vendor guides checked 2026-12-21, not Meta's own pages).
+- **No unofficial WhatsApp bots.** Tools that automate a personal account break WhatsApp's
+  terms and risk that number being banned.
+- **Telegram**: automatic alerts to a private admin and coach group (payment received, webhook
+  failure, unpaid list before a session), using the same bot approach as the `t2-*` apps.
+  Messages carry counts and links, not children's names. It is not a channel for parents,
+  because they would all have to join Telegram.
+- **Automatic one-to-one WhatsApp messages** are possible later: a WhatsApp Business number,
+  approved templates, members' phone numbers and consent, at roughly 1p to 2p a message.
 
 ## 6. Player linking by name
 
@@ -307,9 +332,12 @@ deployment secrets.
 
 ## 12. Open questions
 
-1. The exact date of the first January session, and the full list of winter nets dates.
-2. Domain name for the site and API.
-3. Which of the Cloudflare, Auth0 and social-login developer accounts already exist?
+1. Winter nets for 2027: first date, times, break dates and price. The schedule supplied is
+   for 2026 and says £5, while this plan says £6.
+2. The live club domain, and whether real payments in January may run on a `samlarsen.io`
+   address if it is not ready.
+3. Access to the old Auth0 account. Google, Apple and Facebook developer accounts are still to
+   be created. Email links alone are enough to start testing.
 4. Other prices: adult training, senior and junior membership, match fees, and any sibling or
    family discounts.
 5. Top-up amounts, and whether credit expires or is refundable at season end.
