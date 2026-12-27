@@ -1,0 +1,27 @@
+name: Feature
+description: Something Subs should do, or do better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Please leave out names, email addresses and real session details.
+  - type: textarea
+    id: want
+    attributes:
+      label: What should it do?
+      description: Who it is for, and what they should be able to do.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What goes wrong or takes too long today.
+  - type: dropdown
+    id: when
+    attributes:
+      label: When is it needed?
+      options:
+        - Before the first session
+        - Soon after
+        - Some day
