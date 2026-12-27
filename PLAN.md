@@ -2,7 +2,8 @@
 
 _Written 2026-12-20. Status: plan agreed in outline. All five repos are scaffolded with hooks and
 CI passing. Mockups and a demo video are in `mockups/`. Updated 2026-12-27: sign-in, accounts,
-children and admin-managed training sessions are built. Payments and deployment are next.
+children, admin-managed training sessions, card payments and cash marking are built. Granting the
+coach role in the app and deployment are next.
 Open questions are in section 12._
 
 Subs lets Ickleford Cricket Club members sign in with a social account and pay for memberships,
@@ -52,8 +53,10 @@ Payment Links and Google Sheet in `cc-demo`.
 - **API** is a single Rust Worker. It checks the identity provider's signed token on every
   request, applies role checks, and owns all writes.
 - **Stripe**: Checkout on web, PaymentSheet with Apple Pay and Google Pay in the apps. Payments
-  are confirmed only by signed webhooks, processed through a Queue and keyed on the Stripe event
-  ID so repeats are harmless.
+  are confirmed only by signed webhooks. Each person is paid for at most once per Stripe session,
+  so repeats are harmless. The Worker records the payment before it answers Stripe, which tries
+  again if that fails, so no Queue is needed here. The API creates each payment page from the
+  event's price, so training sessions need no Payment Links or Stripe products.
 - **Play-Cricket** is read-only: it tells us who the players are and who played each match. It
   holds no payment data.
 - **Apple rules**: memberships, training and match fees are real-world services, so Stripe is
@@ -300,7 +303,7 @@ tokens, no account IDs.
   our database, not trusted from the client.
 - **Authorisation**: every query is scoped to the caller's own people unless the caller is a
   coach, treasurer or admin. Enforced in one place in the API.
-- **Webhooks**: Stripe signature checked, five-minute tolerance, idempotent by event ID.
+- **Webhooks**: Stripe signature checked, five-minute tolerance, idempotent by Stripe session and person.
 - **Cash marking** is the main fraud route. Every mark is logged with the coach's name and
   shown in a treasurer report.
 - **Secrets**: only in Cloudflare secrets and GitHub environment secrets. `.env` files are
@@ -333,8 +336,8 @@ while still being the real system:
 
 1. Sign in with Auth0 on the web: Google, Apple, Facebook, or a one-time code sent by email.
 2. Add a child profile (name and age group).
-3. Pay £6 for a junior training session for that child, through Stripe Checkout. `cc-demo`
-   only defines a £5 price for 2026, so a £6 price for 2027 is needed.
+3. Pay £6 for a junior training session for that child, through Stripe Checkout. The
+   price is set on the session in the app.
 4. A signed Stripe webhook records the payment.
 5. Admins see who has paid for each session, can mark "paid in cash", and can grant the coach
    role. Coaches see the same paid list.
