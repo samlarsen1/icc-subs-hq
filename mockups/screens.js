@@ -247,6 +247,43 @@ const SCREENS = {
   },
 };
 
+// Pay by Bank. Fees are Stripe's published UK rates, checked 2026-12-27: card 1.5% + 20p, Pay by
+// Bank 0.5% + 20p. For 100 players and 10 sessions each: 1,000 x 29p = £290 and 100 x 50p = £50.
+const step = (picture, text) =>
+  `<div style="flex:1;text-align:center"><svg viewBox="0 0 64 84" width="58" height="76" aria-hidden="true"><rect x="8" y="2" width="48" height="80" rx="9" fill="#fffdf8" stroke="#143d27" stroke-width="3"/>${picture}</svg><div style="font-size:12px;font-weight:600;line-height:1.25;margin-top:2px">${text}</div></div>`;
+const bankSteps = `<div style="display:flex;gap:6px;margin:10px 0 12px">
+  ${step('<rect x="16" y="16" width="32" height="13" rx="4" fill="#1f5a3a"/><rect x="16" y="34" width="32" height="13" rx="4" fill="#c9dfcf"/><rect x="16" y="52" width="32" height="13" rx="4" fill="#c9dfcf"/>', "Choose your bank")}
+  ${step('<path d="M17 34 32 23l15 11z" fill="#1f5a3a"/><path d="M21 38v11M32 38v11M43 38v11M17 54h30" stroke="#1f5a3a" stroke-width="4"/>', "Approve in your bank's app")}
+  ${step('<circle cx="32" cy="41" r="16" fill="#1f5a3a"/><path d="m24 41 6 6 11-12" fill="none" stroke="#fff" stroke-width="4"/>', "Back here, all paid")}
+</div>`;
+const feeBar = (label, pounds, cls) =>
+  `<div class="meta" style="display:flex;justify-content:space-between;margin:7px 0 3px;color:var(--ink)"><span>${label}</span><b>£${pounds}</b></div><div class="bar"><i class="${cls}" style="width:${(pounds / 290) * 100}%"></i></div>`;
+const payByBank = (hidden) => `${status("on-green")}
+    <div class="appbar"><div class="eyebrow">Pay</div><h1>10 training sessions</h1><div class="sub">Arjun and Maya can both use them</div></div>
+    <div class="body">
+      ${
+        hidden
+          ? ""
+          : `<div class="card hero">
+        <div class="name" style="font-size:17px">Help the club keep more of your money</div>
+        <div class="meta">Paying by bank, or for several sessions at once, costs the club less in fees.</div>
+        ${bankSteps}
+        <div class="name" style="font-size:13px">Fees if 100 players each pay for 10 sessions</div>
+        ${feeBar("By card, every week", 290, "cash")}
+        ${feeBar("10 at once, by bank", 50, "")}
+        <div class="name" style="margin-top:10px;color:var(--green)">About £240 more for the club</div>
+        <div class="meta" style="margin-top:8px;text-decoration:underline">Don't show this again</div>
+      </div>`
+      }
+      <div class="total"><span class="name">Total</span><span class="amount">£60.00</span></div>
+      <div class="btn primary" style="height:58px"><span style="text-align:center;line-height:1.2">Pay by bank<br><span style="font-size:12px;font-weight:500">Costs the club least</span></span></div>
+      <div class="btn outline">Pay by card</div>
+      <div class="lock">You pay the same either way. Secure payment by Stripe.</div>
+      ${hidden ? '<div class="lock" style="text-decoration:underline">Why pay by bank?</div>' : ""}
+    </div>`;
+SCREENS.bankMessage = { title: "Pay by bank: the message", html: payByBank(false) };
+SCREENS.bankHidden = { title: "Pay by bank: message hidden", html: payByBank(true) };
+
 // Resolve screens that depend on state into plain HTML.
 SCREENS.coachBefore = { title: "Coach: who has paid", html: SCREENS.coach.html(false) };
 SCREENS.coachAfter = { title: "Coach: cash recorded", html: SCREENS.coach.html(true) };
