@@ -19,6 +19,7 @@ decisions, standards and phases. Read it before changing anything in any `icc-su
 
 - `PLAN.md`: plan, architecture, standards, open questions.
 - `guardrails/`: shared pre-commit configs (one per repo type) and common files.
+- `scripts/dev.sh`: runs the API, the app and Stripe's test messages in one terminal.
 - `scripts/sync-guardrails.sh`: copies guardrails into sibling repos and installs hooks.
 - `mockups/`: UI mockups, animated walkthrough and the demo video.
 - `decisions/`: decision records.
