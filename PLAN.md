@@ -1,8 +1,9 @@
 # Subs: Ickleford CC payments and membership system
 
 _Written 2026-12-20. Status: plan agreed in outline. All five repos are scaffolded with hooks and
-CI passing. Mockups and a demo video are in `mockups/`. No Subs features are built yet. Open questions are in
-section 12._
+CI passing. Mockups and a demo video are in `mockups/`. Updated 2026-12-27: sign-in, accounts,
+children and admin-managed training sessions are built. Payments and deployment are next.
+Open questions are in section 12._
 
 Subs lets Ickleford Cricket Club members sign in with a social account and pay for memberships,
 training sessions and match fees, on the web and in iOS and Android apps. It replaces the Stripe
@@ -25,6 +26,7 @@ Payment Links and Google Sheet in `cc-demo`.
 | Payments | Stripe (the club's existing account). Card data never touches our code. |
 | Juniors | Adults hold accounts and pay for child profiles. Juniors aged 16+ may have their own login, with a guardian still linked. |
 | Training | Sold per session only. Sessions have no roster in Play-Cricket. |
+| Session details | Admins set dates, times, venues and prices in the app. They are stored only in the database, never in a repo. New sessions are drafts until published (2026-12-27, [issue 2](https://github.com/samlarsen1/icc-subs-hq/issues/2)). |
 | Match fees | Players can pay in advance. After each game the Play-Cricket scorecard is used to check that everyone who played has paid. |
 | Cash | Coaches can mark a player "paid in cash". |
 | Small payments | Members can top up credit in one card payment and spend it on sessions and match fees. Single-item payment stays possible. |
@@ -98,13 +100,13 @@ Payment Links and Google Sheet in `cc-demo`.
 
 ## 4. Data model (outline)
 
-- `account`: a login. Has one or more roles: `member`, `coach`, `treasurer`, `admin`.
+- `account`: a person who signs in, by one or more logins that share a verified email. Has roles: `member`, `coach`, `treasurer`, `admin`.
 - `person`: a player, adult or junior. Juniors store name and age group only.
 - `guardianship`: links an account to the juniors it pays for. A junior can have several.
 - `pc_player`: Play-Cricket `member_id` and name, synced nightly. Linked to a `person`.
 - `product`: senior membership, junior membership, adult training session, junior training
   session, adult match fee, junior match fee. Prices come from Stripe via Terraform.
-- `event`: a training session (created by a coach) or a match (synced from Play-Cricket).
+- `event`: a training session (created by an admin) or a match (synced from Play-Cricket).
 - `charge`: what a person owes, for a membership, a session or a match.
 - `payment`: money received, by Stripe or cash. Cash records who marked it and when.
 - `audit_log`: every role change, cash mark, link change and refund.
@@ -116,7 +118,7 @@ used when the charge appears.
 
 1. **Membership**: member picks senior or junior membership for themselves or a child, pays,
    and the person shows as a paid member for the season.
-2. **Training**: a coach creates sessions. A member pays for a session for themselves or a
+2. **Training**: an admin creates sessions. A member pays for a session for themselves or a
    child. The coach sees the paid list for that session and can add someone as paid in cash.
    Because there is no roster, the system cannot know who attended without paying unless the
    coach records it.
@@ -371,9 +373,7 @@ deployment secrets.
 
 ## 12. Open questions
 
-1. Winter nets end dates, and whether the junior break dates (29 January to 12 February) are
-   right for 2027. Junior nets start Thursday 7 January 2027 and senior nets Sunday
-   14 February 2027, both £6.
+1. Winter nets end dates and the junior break. An admin enters the dates in the app.
 2. The live club domain, and whether real payments in January may run on a `samlarsen.io`
    address if it is not ready.
 3. Access to the old Auth0 account. Google, Apple and Facebook developer accounts are still to
