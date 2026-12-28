@@ -7,6 +7,7 @@ import {
   changesMoreThanVersions,
   isBreaking,
   lockedUpdates,
+  manifestUpdates,
 } from './policy.mjs';
 
 const file = (filename, extra = {}) => ({
@@ -68,6 +69,9 @@ test('only Dependabot can change a workflow as a patch', () => {
   const paths = ['.github/workflows/ci.yml'];
   assert.equal(category('Bump an action', paths, { author: 'dependabot[bot]' }), 1);
   assert.equal(category('chore: bump an action', paths), 2);
+  const shared = ['guardrails/common/.github/workflows/guardrails.yml'];
+  assert.equal(category('Bump an action', shared, { author: 'dependabot[bot]' }), 1);
+  assert.match(reasons(1, [file(shared[0])]).join(), /guarded/);
 });
 
 test('categories 3 to 5 always need the owner', () => {
@@ -125,6 +129,21 @@ test('a compatible update could merge itself, and others need the owner', () => 
   );
   assert.match(lock(undefined).join(), /too long/);
   assert.match(lock('@@ -1 +1 @@\n-version = "1.0.0"\n+version = "1.0.1"\n').join(), /identified/);
+});
+
+test('an update that only shows in the manifest still needs the owner', () => {
+  // The lock file already had the new version for another package, so it only drops the old one.
+  const manifest = file('Cargo.toml', { patch: '-hmac = "0.12"\n+hmac = "0.13"' });
+  assert.match(reasons(1, [manifest]).join(), /protects.*compatible/);
+  const lock = '@@ -1,4 +1 @@\n-[[package]]\n-name = "hmac"\n-version = "0.12.1"\n';
+  assert.match(reasons(1, [file('Cargo.lock', { patch: lock })]).join(), /protects/);
+  assert.deepEqual(
+    manifestUpdates('-a = { version = "1.0", features = ["x"] }\n+a = { version = "2.0", features = ["x"] }'),
+    [{ name: 'a', from: '1.0', to: '2.0' }],
+  );
+  assert.deepEqual(manifestUpdates('-    "b": "^1.0.0",\n+    "b": "^1.0.1",'), [
+    { name: 'b', from: '^1.0.0', to: '^1.0.1' },
+  ]);
 });
 
 test('before 1.0, a minor version may break things', () => {
