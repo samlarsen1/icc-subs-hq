@@ -1,0 +1,28 @@
+# Labels a pull request with its category. Every repo calls this through its own category.yml, so
+# the rules are in one place: factory/policy.mjs.
+#
+# It runs for pull_request_target, which can write labels, so it must never check out or run
+# anything from the pull request. It checks out the main branch of this repo only.
+name: factory category
+on:
+  workflow_call:
+permissions: {}
+jobs:
+  label:
+    name: label
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: samlarsen1/icc-subs-hq
+          ref: main
+          path: hq
+          persist-credentials: false
+      - run: node hq/factory/categorise.mjs "$GITHUB_REPOSITORY" "$PULL_REQUEST"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}

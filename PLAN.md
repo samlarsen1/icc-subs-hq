@@ -275,7 +275,9 @@ check, conventional commit messages, actionlint, markdown lint.
 
 **CI (GitHub Actions)**: the same checks again, plus tests with coverage, `cargo audit`,
 `npm audit`, Semgrep, licence checks, an SBOM, and a contract test that the API matches the
-spec. Actions are pinned to commit SHAs. Renovate raises dependency updates weekly.
+spec. Actions are pinned to commit SHAs. Dependabot raises
+security updates at once and routine ones monthly. Each pull request gets a category that says who
+merges it (`decisions/0003-change-categories.md`).
 
 **Branch rules**: `main` is protected, changes arrive by pull request, checks must pass, and
 history is linear. The repos are public, so GitHub secret scanning with push protection and
