@@ -1,0 +1,8 @@
+[
+  { "name": "cat:1-patch", "color": "bfe5bf", "description": "Security patch or dependency update" },
+  { "name": "cat:2-fix", "color": "bfd4f2", "description": "Bug fix or small improvement to something that exists" },
+  { "name": "cat:3-feature", "color": "d4c5f9", "description": "New feature: the owner accepts it and approves the merge" },
+  { "name": "cat:4-payments", "color": "fef2c0", "description": "Touches money: the owner always approves" },
+  { "name": "cat:5-access", "color": "f9d0c4", "description": "Touches sign-in, roles, security or personal data: the owner always approves" },
+  { "name": "factory:paused", "color": "000000", "description": "Stops all automatic merging while an open issue in icc-subs-hq has it" }
+]

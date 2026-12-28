@@ -14,12 +14,16 @@ decisions, standards and phases. Read it before changing anything in any `icc-su
 - Shared hook and CI config lives in `guardrails/`. Change it here, then run
   `scripts/sync-guardrails.sh`. Do not edit the copies in other repos.
 - Record significant decisions in `decisions/` as short numbered notes.
+- Every pull request gets a category from `factory/policy.mjs`. When you add a file about payments,
+  sign-in, roles or people's details, check that a pattern there covers it.
 
 ## Layout
 
 - `PLAN.md`: plan, architecture, standards, open questions.
+- `factory/`: the categories of change and the rules for each (`decisions/0003`).
 - `guardrails/`: shared pre-commit configs (one per repo type) and common files.
 - `scripts/dev.sh`: runs the API, the app and Stripe's test messages in one terminal.
 - `scripts/sync-guardrails.sh`: copies guardrails into sibling repos and installs hooks.
+- `scripts/sync-labels.sh`: creates the category labels in every repo.
 - `mockups/`: UI mockups, animated walkthrough and the demo video.
 - `decisions/`: decision records.

@@ -16,7 +16,8 @@ for kind in hq contract api app infra; do
   cp "$hq/guardrails/common/.editorconfig" "$hq/guardrails/common/.markdownlint.yaml" \
     "$hq/guardrails/common/SECURITY.md" "$repo/"
   mkdir -p "$repo/.github/workflows"
-  cp "$hq/guardrails/common/.github/workflows/guardrails.yml" "$repo/.github/workflows/"
+  cp "$hq/guardrails/common/.github/workflows/"*.yml "$repo/.github/workflows/"
+  cp "$hq/guardrails/dependabot/$kind.yml" "$repo/.github/dependabot.yml"
   (cd "$repo" && pre-commit install >/dev/null)
   echo "synced icc-subs-$kind"
 done
