@@ -25,7 +25,8 @@ const DEPENDENCY_FILES = [
   /(^|\/)Cargo\.(toml|lock)$/,
   /(^|\/)\.terraform\.lock\.hcl$/,
 ];
-const WORKFLOWS = /^\.github\/workflows\//;
+// The copies in guardrails/ are where the other repos' workflows come from.
+const WORKFLOWS = /^(guardrails\/common\/)?\.github\/workflows\//;
 
 // By file name, so that a new page or module about the same subject is caught too.
 const ACCESS = [
@@ -135,6 +136,33 @@ export function lockedUpdates(patch) {
   return updates;
 }
 
+/** The packages a lock file's diff adds or drops, as when one of two versions goes away. */
+export function lockedAddsAndDrops(patch) {
+  return patch
+    .split('\n')
+    .map((line) => /^[-+](?:name = "(.+)"|\s*"(?:.*node_modules\/)([^"]+)": \{)$/.exec(line))
+    .filter(Boolean)
+    .map((found) => found[1] ?? found[2]);
+}
+
+/** The packages a manifest's diff moves to another version. */
+export function manifestUpdates(patch) {
+  const read = (sign) =>
+    patch
+      .split('\n')
+      .filter((line) => line.startsWith(sign))
+      .map((line) =>
+        /^\s*"?([^"\s=:]+)"?\s*[=:]\s*(?:\{.*?version\s*=\s*)?"([~^=]?\d[^"]*)"/.exec(line.slice(1)),
+      )
+      .filter(Boolean)
+      .map(([, name, version]) => ({ name, version }));
+  const after = read('+');
+  return read('-').flatMap(({ name, version }) => {
+    const to = after.find((item) => item.name === name)?.version;
+    return to && to !== version ? [{ name, from: version, to }] : [];
+  });
+}
+
 /** Whether a manifest's diff does anything but move packages it already had. */
 export function changesMoreThanVersions(patch) {
   const lines = (sign) =>
@@ -150,20 +178,25 @@ export function changesMoreThanVersions(patch) {
 
 function dependencyReasons(files) {
   const reasons = new Set();
+  const protects = (name) => {
+    if (SENSITIVE_PACKAGES.test(name)) reasons.add(`${name} protects sign-in or payments`);
+  };
   for (const file of files.filter((item) => isDependencyFile(item.filename))) {
     // GitHub leaves out a long diff.
     if (!file.patch) {
       reasons.add(`the diff of ${file.filename} is too long to check`);
-    } else if (/(package\.json|Cargo\.toml)$/.test(file.filename)) {
-      if (changesMoreThanVersions(file.patch)) {
-        reasons.add(`it changes more than versions in ${file.filename}`);
-      }
-    } else {
-      for (const { name, from, to } of lockedUpdates(file.patch)) {
-        if (!name) reasons.add(`a package in ${file.filename} could not be identified`);
-        else if (SENSITIVE_PACKAGES.test(name)) reasons.add(`${name} protects sign-in or payments`);
-        if (isBreaking(from, to)) reasons.add(`${name ?? 'a package'} ${to} may not be compatible`);
-      }
+      continue;
+    }
+    const isManifest = /(package\.json|Cargo\.toml)$/.test(file.filename);
+    if (isManifest && changesMoreThanVersions(file.patch)) {
+      reasons.add(`it changes more than versions in ${file.filename}`);
+    }
+    if (!isManifest) lockedAddsAndDrops(file.patch).forEach(protects);
+    const updates = isManifest ? manifestUpdates(file.patch) : lockedUpdates(file.patch);
+    for (const { name, from, to } of updates) {
+      if (name) protects(name);
+      else reasons.add(`a package in ${file.filename} could not be identified`);
+      if (isBreaking(from, to)) reasons.add(`${name ?? 'a package'} ${to} may not be compatible`);
     }
   }
   return [...reasons];
