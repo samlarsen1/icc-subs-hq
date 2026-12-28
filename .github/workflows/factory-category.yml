@@ -1,11 +1,16 @@
 # Labels a pull request with its category. Every repo calls this through its own category.yml, so
 # the rules are in one place: factory/policy.mjs.
 #
-# It runs for pull_request_target, which can write labels, so it must never check out or run
-# anything from the pull request. It checks out the main branch of this repo only.
+# It can write labels, so it must never check out or run anything from the pull request. It checks
+# out the main branch of this repo only.
 name: factory category
 on:
   workflow_call:
+    inputs:
+      pull_request:
+        description: The pull request's number
+        type: number
+        required: true
 permissions: {}
 jobs:
   label:
@@ -25,4 +30,4 @@ jobs:
       - run: node hq/factory/categorise.mjs "$GITHUB_REPOSITORY" "$PULL_REQUEST"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          PULL_REQUEST: ${{ inputs.pull_request }}

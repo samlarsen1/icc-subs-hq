@@ -45,6 +45,10 @@ updates:
       - dependency-name: "react-native-*"
         update-types:
           ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -55,7 +59,8 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    # All together, major versions too: the same few actions are used in every repo.
     groups:
-      routine:
+      actions:
         applies-to: version-updates
-        update-types: [minor, patch]
+        patterns: ["*"]
