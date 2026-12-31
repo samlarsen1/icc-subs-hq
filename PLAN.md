@@ -42,7 +42,7 @@ Payment Links and Google Sheet in `cc-demo`.
 ```text
  iOS app ─┐                                   ┌─► D1 (ledger, people, events)
  Android ─┼─► icc-subs-api (Rust Worker) ─────┼─► Queues (webhook + sync jobs)
- Web ─────┘     ▲          ▲         ▲        └─► R2 (exports, backups)
+ Web ─────┘     ▲          ▲         ▲        └─► Google Cloud Storage (backups)
                 │          │         │
         Identity provider  │   Play-Cricket API v3
         (signed tokens)    │   (cron: players, fixtures, scorecards; read-only)
@@ -318,7 +318,8 @@ tokens, no account IDs.
   Check the club's ICO registration. Coach access to junior records should be limited to
   people with a current DBS check, recorded by an admin.
 - **Operations**: staging and production are separate Cloudflare environments and separate
-  Stripe modes. Nightly D1 export to R2. Deploys run from CI with scoped API tokens.
+  Stripe modes. Nightly D1 export to the
+  Google Cloud bucket that holds Terraform state, kept for 14 days (`decisions/0004`). Deploys run from CI with scoped API tokens.
 
 ## 10. Phases
 
